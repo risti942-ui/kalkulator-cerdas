@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator Cerah</title>
+  <style>
+    :root {
+      --bg: #ffd6e0; /* pink soft */
+      --panel: #111111; /* hitam */
+      --muted: #333333; 
+      --text: #ffffff;
+      --accent: #ff4da6; /* pink cerah */
+      --danger: #ff3333;
+      --warn: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.4);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: linear-gradient(135deg, var(--bg), #ffe6f0);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    h1.title {
+      color: #111;
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+      font-weight: bold;
+    }
+
+    .calc {
+      width: min(420px, 92vw);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 2px solid #ff99cc;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: #222;
+    }
+
+    .brand { font-weight: 700; letter-spacing: .3px; font-size: 1rem; color: #ffb3d9; }
+
+    .display {
+      padding: 18px 16px 8px 16px;
+      min-height: 110px;
+      display: grid;
+      gap: 6px;
+      background: #1a1a1a;
+    }
+
+    .exp, .res {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: right;
+      outline: none;
+    }
+
+    .exp { font-size: 1.05rem; opacity: .85; min-height: 28px; word-wrap: break-word; }
+    .res { font-size: 2.2rem; font-weight: 700; line-height: 1.2; min-height: 44px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 12px;
+      background: #111;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 16px 12px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--muted);
+      cursor: pointer;
+      transition: transform .1s ease, background .2s ease;
+    }
+    button:hover { background: #555; }
+    button:active { transform: scale(.97); }
+    button.op { background: #444; }
+    button.eq { background: var(--accent); color: #fff; }
+    button.cl { background: var(--danger); }
+    button.fn { background: #666; }
+
+    .row-span-2 { grid-row: span 2; }
+    .col-span-2 { grid-column: span 2; }
+
+    .footer { background: #222; padding: 10px; }
+    .history { color: #ffb3d9; font-size: .9rem; max-height: 100px; overflow:auto; text-align:left; }
+    .tips { font-size: .8rem; color: #ccc; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1 class="title">✨ Karya Guru SMKN 10 Jeneponto ✨</h1>
+  <main class="calc" role="application" aria-label="Kalkulator Sederhana">
+    <div class="header">
+      <div class="brand">Kalkulator</div>
+    </div>
+
+    <section class="display" aria-live="polite">
+      <div id="exp" class="exp" aria-label="Ekspresi">0</div>
+      <div id="res" class="res" aria-label="Hasil">0</div>
+    </section>
+
+    <section class="grid" aria-label="Tombol kalkulator">
+      <button class="cl" data-key="Escape">C</button>
+      <button class="fn" data-value="(">(</button>
+      <button class="fn" data-value=")">)</button>
+      <button class="op" data-op="/">÷</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button class="op" data-op="*">×</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button class="op" data-op="-">−</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="op" data-op="+">+</button>
+
+      <button data-value="0" class="col-span-2">0</button>
+      <button class="fn" data-value=".">.</button>
+      <button class="eq row-span-2" data-key="Enter">=</button>
+
+      <button class="fn" data-key="Backspace">⌫</button>
+      <button class="fn" data-value="%">%</button>
+      <button class="fn" data-value="^">^</button>
+      <button class="fn" data-value="√(">√</button>
+    </section>
+
+    <section class="footer">
+      <div class="history" id="history">Riwayat kosong...</div>
+      <div class="tips">Gunakan keyboard: 0-9, + - × ÷, Enter, Backspace, Esc</div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      const expEl = document.getElementById('exp');
+      const resEl = document.getElementById('res');
+      const grid = document.querySelector('.grid');
+      const historyEl = document.getElementById('history');
+
+      let expression = '0';
+      let lastResult = '0';
+
+      const allowed = /[0-9+\-*/().%^√\s]/;
+
+      function setExpression(str){
+        expression = str.replace(/\s+/g,'');
+        if(!expression) expression = '0';
+        expEl.textContent = expression;
+      }
+
+      function append(value){
+        if(expression === '0' && /[0-9.]/.test(value)) {
+          setExpression(value);
+          return;
+        }
+        setExpression(expression + value);
+      }
+
+      function clearAll(){
+        setExpression('0');
+        setResult('0');
+      }
+
+      function backspace(){
+        setExpression(expression.length > 1 ? expression.slice(0,-1) : '0');
+      }
+
+      function setResult(v){
+        lastResult = String(v);
+        resEl.textContent = lastResult;
+      }
+
+      function sanitize(expr){
+        expr = expr.replace(/÷/g,'/').replace(/×/g,'*');
+        expr = expr.replace(/\^/g,'**');
+        expr = expr.replace(/√\(/g,'Math.sqrt(');
+        expr = expr.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+        return expr;
+      }
+
+      function evaluate(){
+        try {
+          const expr = sanitize(expression);
+          const result = Function('return (' + expr + ')')();
+          setResult(result);
+          historyEl.innerHTML = `<div>${expression} = <b>${result}</b></div>` + historyEl.innerHTML;
+        } catch (e) {
+          setResult('Error');
+        }
+      }
+
+      grid.addEventListener('click', (e)=>{
+        const btn = e.target.closest('button');
+        if(!btn) return;
+        const val = btn.dataset.value;
+        const op = btn.dataset.op;
+        const key = btn.dataset.key;
+        if(btn.classList.contains('cl')) return clearAll();
+        if(btn.classList.contains('eq')) return evaluate();
+        if(key === 'Backspace') return backspace();
+        if(val) return append(val);
+        if(op) return append(op);
+      });
+
+      window.addEventListener('keydown', (e)=>{
+        const k = e.key;
+        if(k === 'Enter'){ e.preventDefault(); return evaluate(); }
+        if(k === 'Escape'){ e.preventDefault(); return clearAll(); }
+        if(k === 'Backspace'){ return backspace(); }
+        if(allowed.test(k)){
+          const map = { 'x':'*', 'X':'*', ',':'.' };
+          append(map[k] ?? k);
+        }
+      });
+
+      setExpression('0');
+      setResult('0');
+    })();
+  </script>
+</body>
+</html>
